@@ -2181,6 +2181,7 @@ function makeCatalogButton(text, handler, danger = false) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = text;
+  button.classList.add('admin-control');
   if (danger) button.classList.add('catalog-remove');
   button.onclick = handler;
   return button;
@@ -2194,7 +2195,7 @@ function renderCatalogSection(title, items, removeHandler, related = false, onUp
   const uploadAllowed = Boolean(onUpload && hasRole('editor'));
   const heading = document.createElement(uploadAllowed ? 'button' : 'h3');
   if (uploadAllowed) heading.type = 'button';
-  heading.className = uploadAllowed ? 'catalog-section-title' : '';
+  heading.className = uploadAllowed ? 'catalog-section-title admin-control' : '';
   heading.textContent = title;
   head.append(heading);
   const actions = document.createElement('div');
