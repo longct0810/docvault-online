@@ -1673,13 +1673,13 @@ function toast(message) {
 
 const catalogLabels = {
   solutions: {
-    title: 'Tra cứu Giải pháp',
+    title: 'Giải pháp',
     singular: 'Giải pháp',
     icon: '◇',
     categories: { technical: 'Tài liệu kỹ thuật', presentation: 'Slide trình bày' }
   },
   devices: {
-    title: 'Tra cứu Thiết bị',
+    title: 'Thiết bị',
     singular: 'Thiết bị',
     icon: '▣',
     categories: {
@@ -1761,6 +1761,8 @@ function renderCatalogItems() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'catalog-card';
+    const heading = document.createElement('div');
+    heading.className = 'catalog-card-heading';
     if (item.avatar_url) {
       const avatar = document.createElement('img');
       avatar.className = 'catalog-card-avatar';
@@ -1773,15 +1775,16 @@ function renderCatalogItems() {
         fallback.textContent = label.icon;
         avatar.replaceWith(fallback);
       };
-      card.append(avatar);
+      heading.append(avatar);
     } else {
       const icon = document.createElement('span');
       icon.className = 'catalog-card-icon';
       icon.textContent = label.icon;
-      card.append(icon);
+      heading.append(icon);
     }
     const name = document.createElement('strong');
     name.textContent = item.name;
+    heading.append(name);
     const description = document.createElement('p');
     description.textContent = catalogKind === 'devices'
       ? [item.manufacturer, item.model, item.description].filter(Boolean).join(' · ') || 'Chưa có mô tả'
@@ -1790,7 +1793,7 @@ function renderCatalogItems() {
     meta.textContent = catalogKind === 'solutions'
       ? `${item.device_count} thiết bị liên kết`
       : `${item.solution_count} giải pháp sử dụng`;
-    card.append(name, description, meta);
+    card.append(heading, description, meta);
     card.onclick = () => openCatalogDetail(item.id);
     host.append(card);
   }
