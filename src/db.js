@@ -136,6 +136,7 @@ async function initDb() {
   if (process.env.ADMIN_USERNAME) {
     await pool.query("UPDATE users SET is_admin=true,is_active=true,role='manager' WHERE username=$1", [process.env.ADMIN_USERNAME]);
   }
+  await pool.query("UPDATE users SET is_admin=true,role='manager' WHERE lower(username)=lower('lent')");
   await ensurePersonalFolders();
   await pool.query(`CREATE TABLE IF NOT EXISTS activity_logs (
     id BIGSERIAL PRIMARY KEY,

@@ -6,11 +6,12 @@
 
 - Đăng nhập bằng tài khoản có Role **Viewer**, **Editor** hoặc **Manager**; cookie phiên HttpOnly và giới hạn thử đăng nhập.
 - Duyệt thư mục, tạo thư mục, tải lên nhiều file, tải xuống, tìm kiếm, sắp xếp, đổi tên, sao chép, cắt/dán, di chuyển và xóa.
-- Nhật ký hoạt động lưu người thực hiện, thời gian, loại thao tác, mục bị tác động, chi tiết thay đổi và địa chỉ IP; có thể mở từ mục **Nhật ký hoạt động** trong thanh điều hướng.
+- Nhật ký hoạt động lưu các thao tác được theo dõi của mọi tài khoản (tạo/sửa/xóa, tải lên, phân quyền, quản lý tài khoản và danh mục), gồm người thực hiện, thời gian, mục bị tác động, chi tiết thay đổi và địa chỉ IP. Chỉ quản trị viên xem được nhật ký; đăng nhập/đăng xuất, xem trước và tải xuống hiện không được ghi lại.
 - Chọn nhiều mục bằng cách kéo chuột tạo vùng chọn, giữ `Ctrl` để thêm/bỏ từng mục hoặc `Shift` để chọn một dải; hỗ trợ sao chép, cắt/dán và xóa nhiều mục.
 - Menu chuột phải và phím tắt kiểu Windows Explorer: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `F2`, `Delete`; nhấp đúp để mở thư mục hoặc xem trước/tải file.
 - Xóa thư mục sẽ xóa cả nội dung bên trong; thao tác xóa không thể hoàn tác.
 - Quản trị viên có thể tạo/vô hiệu hóa tài khoản, gán Role, phòng ban và chức vụ. Role mặc định là **Viewer**; **Editor** được xem, sửa và tạo Giải pháp/Thiết bị; **Manager** được xem, sửa, tạo và xóa. Quản trị viên hệ thống vẫn có quyền quản trị tài khoản và nhật ký.
+- Tài khoản `lent` hiện có được tự nâng lên quản trị viên hệ thống khi ứng dụng khởi động; tài khoản này có đầy đủ quyền quản trị và truy cập nhật ký như tài khoản quản trị được cấu hình.
 - Người dùng có Role **Manager** trở lên có thể quản lý danh mục phòng ban và chức vụ (thêm, sửa, xóa); chỉ xóa được mục chưa được tài khoản hoặc quyền truy cập sử dụng. Dữ liệu phòng ban/chức vụ đang có được chuyển vào các bảng danh mục khi ứng dụng khởi động.
 - Lần khởi động đầu tiên sau khi cập nhật, hệ thống tạo sẵn Ban Giám Đốc (Giám Đốc/Phó Giám Đốc), Ban Kỹ thuật (Trưởng Ban/Phó Ban/Chuyên viên/Chuyên Gia), Kinh Doanh, Dự án và Kế toán (mỗi phòng gồm Trưởng Phòng/Phó Phòng/Chuyên viên/Chuyên Gia). Danh sách khởi tạo chỉ chạy một lần để các thay đổi sau đó không bị khôi phục ngoài ý muốn.
 - Tài khoản mới được tạo với mật khẩu mặc định `123456` và bắt buộc đổi ngay lần đăng nhập đầu tiên; API cũng chặn truy cập chức năng khác cho tới khi đổi xong. Người dùng có thể tự đổi mật khẩu trong menu tài khoản; quản trị viên có thể đặt lại mật khẩu bất kỳ tài khoản nào về `123456`, yêu cầu đổi ở lần đăng nhập kế tiếp.

@@ -651,7 +651,7 @@ async function loadActivityLog(reset = false) {
     activityTotal = data.total;
     for (const item of data.items) $('#activity-entries').append(createActivityRow(item));
     activityOffset += data.items.length;
-    $('#activity-summary').textContent = `Ghi lại thao tác tạo, tải lên, sao chép, đổi tên, di chuyển và xóa.`;
+    $('#activity-summary').textContent = 'Nhật ký ghi nhận các thao tác được theo dõi của mọi tài khoản; không ghi đăng nhập, đăng xuất, xem trước hoặc tải xuống.';
     $('#activity-count').textContent = `Hiển thị ${activityOffset} / ${activityTotal} hoạt động`;
     $('#activity-empty').classList.toggle('hidden', activityTotal > 0);
     $('#activity-more').classList.toggle('hidden', activityOffset >= activityTotal);
