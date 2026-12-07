@@ -382,17 +382,24 @@ for (const [kind, config] of Object.entries(entityConfig)) {
     res.json({ ...entity, documents, related, images });
   });
 
-  if (kind === 'devices') {
-    router.get('/devices/:id/document-departments', async (req, res) => {
+  if (kind === 'devices' || kind === 'solutions') {
+    const permissionTable = kind === 'devices'
+      ? 'device_document_departments'
+      : 'solution_document_departments';
+    const permissionForeignKey = config.foreignKey;
+    router.get(`/${kind}/:id/document-departments`, async (req, res) => {
       if (!requireCatalogRole(req, res, 'manager')) return;
-      if (!isUuid(req.params.id)) return res.status(400).json({ error: 'Mã thiết bị không hợp lệ' });
-      const { rows: devices } = await pool.query('SELECT id FROM devices WHERE id=$1', [req.params.id]);
-      if (!devices[0]) return res.sendStatus(404);
+      if (!isUuid(req.params.id)) return res.status(400).json({ error: `Mã ${config.title} không hợp lệ` });
+      const { rows: entities } = await pool.query(
+        `SELECT id FROM ${config.table} WHERE id=$1`,
+        [req.params.id]
+      );
+      if (!entities[0]) return res.sendStatus(404);
       const [{ rows: departments }, { rows: grants }] = await Promise.all([
         pool.query('SELECT name FROM departments ORDER BY lower(name)'),
         pool.query(
-          `SELECT category,department FROM device_document_departments
-           WHERE device_id=$1 ORDER BY category,lower(department)`,
+          `SELECT category,department FROM ${permissionTable}
+           WHERE ${permissionForeignKey}=$1 ORDER BY category,lower(department)`,
           [req.params.id]
         )
       ]);
@@ -405,11 +412,11 @@ for (const [kind, config] of Object.entries(entityConfig)) {
       });
     });
 
-    router.put('/devices/:id/document-departments/:category', async (req, res) => {
+    router.put(`/${kind}/:id/document-departments/:category`, async (req, res) => {
       if (!requireCatalogRole(req, res, 'manager')) return;
       const { id, category } = req.params;
       if (!isUuid(id) || !config.categories.includes(category)) {
-        return res.status(400).json({ error: 'Thiết bị hoặc loại tài liệu không hợp lệ' });
+        return res.status(400).json({ error: `${config.title} hoặc loại tài liệu không hợp lệ` });
       }
       const requested = req.body?.departments;
       if (!Array.isArray(requested) || requested.some(value => typeof value !== 'string')) {
@@ -422,11 +429,11 @@ for (const [kind, config] of Object.entries(entityConfig)) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        const { rows: devices } = await client.query(
-          'SELECT name FROM devices WHERE id=$1 FOR UPDATE',
+        const { rows: entities } = await client.query(
+          `SELECT name FROM ${config.table} WHERE id=$1 FOR UPDATE`,
           [id]
         );
-        if (!devices[0]) {
+        if (!entities[0]) {
           await client.query('ROLLBACK');
           return res.sendStatus(404);
         }
@@ -440,21 +447,21 @@ for (const [kind, config] of Object.entries(entityConfig)) {
           return res.status(400).json({ error: 'Một hoặc nhiều phòng ban không tồn tại' });
         }
         await client.query(
-          'DELETE FROM device_document_departments WHERE device_id=$1 AND category=$2',
+          `DELETE FROM ${permissionTable} WHERE ${permissionForeignKey}=$1 AND category=$2`,
           [id, category]
         );
         for (const department of departments) {
           await client.query(
-            `INSERT INTO device_document_departments(device_id,category,department)
+            `INSERT INTO ${permissionTable}(${permissionForeignKey},category,department)
              VALUES($1,$2,$3)`,
             [id, category, department.name]
           );
         }
         await writeAudit(client, req, {
-          action: 'device_document_permission_update',
-          entityType: 'device',
+          action: 'catalog_document_permission_update',
+          entityType: config.singular,
           entityId: id,
-          entityName: devices[0].name,
+          entityName: entities[0].name,
           details: { category, departments: departments.map(row => row.name) }
         });
         await client.query('COMMIT');

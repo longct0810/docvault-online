@@ -35,9 +35,10 @@ let catalogDetailRequest = 0;
 let organizationType = 'departments';
 let organizationRows = [];
 let organizationEditingId = null;
-let deviceDepartmentDeviceId = null;
-let deviceDepartmentCategory = null;
-let deviceDepartmentOriginal = [];
+let catalogPermissionKind = null;
+let catalogPermissionEntityId = null;
+let catalogPermissionCategory = null;
+let catalogPermissionOriginal = [];
 const roleRank = { viewer: 1, editor: 2, manager: 3 };
 
 function hasRole(required) {
@@ -678,14 +679,22 @@ function createActivityRow(item) {
     user_create: 'Tạo tài khoản',
     user_update: 'Cập nhật tài khoản',
     user_password_reset: 'Đặt lại mật khẩu',
-    password_change: 'Đổi mật khẩu'
+    password_change: 'Đổi mật khẩu',
+    catalog_document_permission_update: 'Cập nhật quyền tài liệu'
+  };
+  const entityTypes = {
+    folder: 'Thư mục',
+    file: 'Tệp',
+    user: 'Tài khoản',
+    solution: 'Giải pháp',
+    device: 'Thiết bị'
   };
   const row = document.createElement('tr');
   const values = [
     new Date(item.created_at).toLocaleString('vi-VN'),
     item.actor_username,
     labels[item.action] || item.action,
-    `${item.entity_name} (${item.entity_type === 'folder' ? 'Thư mục' : item.entity_type === 'user' ? 'Tài khoản' : 'Tệp'})`,
+    `${item.entity_name} (${entityTypes[item.entity_type] || item.entity_type})`,
     formatActivityDetails(item.details),
     item.ip_address || '—'
   ];
@@ -708,6 +717,12 @@ function formatActivityDetails(details = {}) {
   if (details.sourceName) return `Từ “${details.sourceName}” đến ${details.destinationParentName || 'thư mục gốc'}`;
   if (details.previousParentName !== undefined) return `${details.previousParentName || 'Thư mục gốc'} → ${details.destinationParentName || 'Thư mục gốc'}`;
   if (details.parentName !== undefined) return `Thư mục cha: ${details.parentName || 'Thư mục gốc'}`;
+  if (details.category && Array.isArray(details.departments)) {
+    const categoryName = Object.values(catalogLabels)
+      .map(config => config.categories[details.category])
+      .find(Boolean) || details.category;
+    return `${categoryName} · ${details.departments.length ? details.departments.join(', ') : 'Không giới hạn theo phòng ban'}`;
+  }
   if (details.subjectName) {
     const level = { view: 'Xem', edit: 'Sửa', manage: 'Quản lý quyền' }[details.permission] || details.permission;
     return `${details.subjectName} · ${level || ''}`.trim();
@@ -1891,7 +1906,7 @@ function renderCatalogDetail() {
       document => removeCatalogDocument(document),
       false,
       input => uploadCatalogDocuments(category, input),
-      catalogKind === 'devices' ? category : null
+      category
     ));
   }
   if (catalogKind === 'devices') {
@@ -2215,7 +2230,7 @@ function renderCatalogSection(title, items, removeHandler, related = false, onUp
     actions.append(uploadButton, input);
   }
   if (departmentCategory && hasRole('manager')) {
-    const permissionButton = makeCatalogButton('♙ Phân quyền', () => openDeviceDocumentPermissions(departmentCategory));
+    const permissionButton = makeCatalogButton('♙ Phân quyền', () => openCatalogDocumentPermissions(departmentCategory));
     permissionButton.classList.add('catalog-permission-button');
     permissionButton.title = `Chọn phòng ban được xem ${title.toLocaleLowerCase('vi')}`;
     actions.append(permissionButton);
@@ -2266,20 +2281,23 @@ function renderCatalogSection(title, items, removeHandler, related = false, onUp
   return section;
 }
 
-async function openDeviceDocumentPermissions(category) {
-  if (!catalogDetail || catalogKind !== 'devices') return;
-  deviceDepartmentDeviceId = catalogDetail.id;
-  deviceDepartmentCategory = category;
+async function openCatalogDocumentPermissions(category) {
+  if (!catalogDetail || !catalogKind) return;
+  catalogPermissionKind = catalogKind;
+  catalogPermissionEntityId = catalogDetail.id;
+  catalogPermissionCategory = category;
   try {
-    const data = await request(`/catalog/devices/${deviceDepartmentDeviceId}/document-departments`);
-    const categoryName = catalogLabels.devices.categories[category];
+    const data = await request(
+      `/catalog/${catalogPermissionKind}/${catalogPermissionEntityId}/document-departments`
+    );
+    const categoryName = catalogLabels[catalogPermissionKind].categories[category];
     $('#device-department-title').textContent = `Phân quyền: ${categoryName}`;
     $('#device-department-hint').textContent =
       'Chỉ thành viên các phòng ban đã chọn được xem tài liệu trong nhóm này. Không chọn phòng ban nào sẽ không giới hạn theo phòng ban.';
     const host = $('#device-department-options');
     host.replaceChildren();
     const selected = new Set(data.permissions[category] || []);
-    deviceDepartmentOriginal = [...selected];
+    catalogPermissionOriginal = [...selected];
     for (const department of data.departments) {
       const label = document.createElement('label');
       const checkbox = document.createElement('input');
@@ -2310,22 +2328,22 @@ $('#device-department-form').addEventListener('submit', async event => {
     $('#device-department-dialog').close();
     return;
   }
-  if (!deviceDepartmentDeviceId || !deviceDepartmentCategory) return;
+  if (!catalogPermissionKind || !catalogPermissionEntityId || !catalogPermissionCategory) return;
   const departments = [...$('#device-department-options').querySelectorAll('input:checked')]
     .map(input => input.value);
-  if (departments.length !== deviceDepartmentOriginal.length
-    || departments.some(department => !deviceDepartmentOriginal.includes(department))) {
-    const categoryName = catalogLabels.devices.categories[deviceDepartmentCategory];
+  if (departments.length !== catalogPermissionOriginal.length
+    || departments.some(department => !catalogPermissionOriginal.includes(department))) {
+    const categoryName = catalogLabels[catalogPermissionKind].categories[catalogPermissionCategory];
     const summary = departments.length ? departments.join(', ') : 'không phòng ban nào';
     if (!window.confirm(`Lưu danh sách phòng ban được xem “${categoryName}”: ${summary}?`)) return;
   }
   try {
     await request(
-      `/catalog/devices/${deviceDepartmentDeviceId}/document-departments/${deviceDepartmentCategory}`,
+      `/catalog/${catalogPermissionKind}/${catalogPermissionEntityId}/document-departments/${catalogPermissionCategory}`,
       { method: 'PUT', body: JSON.stringify({ departments }) }
     );
     $('#device-department-dialog').close();
-    await openCatalogDetail(deviceDepartmentDeviceId);
+    await openCatalogDetail(catalogPermissionEntityId);
     toast('Đã cập nhật phòng ban được xem tài liệu');
   } catch (error) {
     toast(error.message);

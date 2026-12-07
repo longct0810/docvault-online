@@ -172,6 +172,15 @@ async function initDb() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY(solution_id,entry_id,category)
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS solution_document_departments (
+    solution_id UUID NOT NULL REFERENCES solutions(id) ON DELETE CASCADE,
+    category TEXT NOT NULL CHECK(category IN ('technical','presentation')),
+    department TEXT NOT NULL CHECK(length(trim(department)) > 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY(solution_id,category,department)
+  )`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS solution_document_departments_unique
+    ON solution_document_departments(solution_id,category,lower(department))`);
   await pool.query(`CREATE TABLE IF NOT EXISTS solution_images (
     id UUID PRIMARY KEY,
     solution_id UUID NOT NULL REFERENCES solutions(id) ON DELETE CASCADE,

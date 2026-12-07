@@ -70,6 +70,17 @@ async function getPermissionMap(user, entryIds) {
       UNION ALL
       SELECT a.item_id,p.id,p.parent_id
       FROM ancestry a JOIN entries p ON p.id=a.parent_id
+    ),
+    catalog_document_departments AS (
+      SELECT dd.entry_id,ddd.department
+      FROM device_documents dd
+      JOIN device_document_departments ddd
+        ON ddd.device_id=dd.device_id AND ddd.category=dd.category
+      UNION ALL
+      SELECT sd.entry_id,sdd.department
+      FROM solution_documents sd
+      JOIN solution_document_departments sdd
+        ON sdd.solution_id=sd.solution_id AND sdd.category=sd.category
     )
     SELECT item_id,
       CASE
@@ -84,12 +95,10 @@ async function getPermissionMap(user, entryIds) {
         MAX(CASE
           WHEN a.item_id=a.ancestor_id AND EXISTS (
             SELECT 1
-            FROM device_documents dd
-            JOIN device_document_departments ddd
-              ON ddd.device_id=dd.device_id AND ddd.category=dd.category
-            WHERE dd.entry_id=a.item_id
+            FROM catalog_document_departments cdd
+            WHERE cdd.entry_id=a.item_id
               AND $2::text IS NOT NULL
-              AND lower(ddd.department)=lower($2)
+              AND lower(cdd.department)=lower($2)
           ) THEN CASE $5::text
             WHEN 'manager' THEN 3 WHEN 'editor' THEN 2 ELSE 1
           END
@@ -107,18 +116,14 @@ async function getPermissionMap(user, entryIds) {
     ) effective_permissions
     WHERE NOT EXISTS (
       SELECT 1
-      FROM device_documents dd
-      JOIN device_document_departments ddd
-        ON ddd.device_id=dd.device_id AND ddd.category=dd.category
-      WHERE dd.entry_id=effective_permissions.item_id
+      FROM catalog_document_departments cdd
+      WHERE cdd.entry_id=effective_permissions.item_id
     ) OR EXISTS (
       SELECT 1
-      FROM device_documents dd
-      JOIN device_document_departments ddd
-        ON ddd.device_id=dd.device_id AND ddd.category=dd.category
-      WHERE dd.entry_id=effective_permissions.item_id
+      FROM catalog_document_departments cdd
+      WHERE cdd.entry_id=effective_permissions.item_id
         AND $2::text IS NOT NULL
-        AND lower(ddd.department)=lower($2)
+        AND lower(cdd.department)=lower($2)
     )`,
     [user.id, user.department, user.position, entryIds || null, user.role || 'viewer']
   );
